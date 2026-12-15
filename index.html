@@ -688,7 +688,11 @@ function maplePaperdollItemsForIds(hairId,faceId,extra=[]){
  return [...new Set(ids)];
 }
 function maplePaperdollPreviewUrl(hairId,faceId){
- const items=maplePaperdollItemsForIds(hairId,faceId,['1047000','1067000','1077000']).join(',');
+ // Avatar API 的 items 必須是逐件 JSON 描述，不可直接傳逗號分隔的純數字 ID。
+ // 依官方 API 範例加入膚色、髮型、臉型與創角預覽服裝。
+ const region='GMS',version='latest';
+ const ids=[2000,hairId,faceId,'1047000','1067000','1077000'];
+ const items=ids.map(id=>encodeURIComponent(JSON.stringify({itemId:Number(id),region,version}))).join(',');
  return 'https://maplestory.io/api/character/'+items+'/stand1/animated';
 }
 function drawCreatorAvatar(){
