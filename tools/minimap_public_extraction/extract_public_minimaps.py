@@ -105,7 +105,14 @@ def extract_from_local_wz(rows):
     print(f"local WZ archives found={len(archives)} missing_targets={len(missing)}",flush=True)
     # Try GMS first, then the classic zero-IV key used by some older regional clients.
     for archive in archives:
-        region="GMS" if "gms" in str(archive).lower() or "83" in str(archive).lower() else "BMS"
+        archive_hint=str(archive).lower()
+        if "gms" in archive_hint or "83" in archive_hint:
+            region="GMS"
+        elif "tms" in archive_hint or "113" in archive_hint:
+            # TMS v113 WZ encryption follows the EMS IV, not the BMS zero-IV.
+            region="EMS"
+        else:
+            region="BMS"
         try:
             with WzFile.open(str(archive),region=region) as wz:
                 for mid,row in list(missing.items()):
