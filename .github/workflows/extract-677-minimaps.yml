@@ -1,4 +1,4 @@
-name: Extract 677 original minimaps from public sources
+name: Extract 677 original minimaps from public sources # WZ basename-index pass
 
 on:
   push:
