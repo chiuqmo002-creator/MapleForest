@@ -160,9 +160,14 @@ def extract_from_local_wz(rows):
         return
     loose_root=Path(data_dir)/"tms113server"
     loose_count=0
+    img_index={}
     if loose_root.exists():
+        # Walk the 15k-file server archive once, not once per missing map ID.
+        for img_file in loose_root.rglob("*.img"):
+            img_index.setdefault(img_file.stem,[]).append(img_file)
+        print(f"loose IMG files indexed={sum(len(v) for v in img_index.values())}",flush=True)
         for mid,row in list(missing.items()):
-            candidates=list(loose_root.rglob(f"{mid}.img"))
+            candidates=img_index.get(mid,[])
             for img_file in candidates:
                 try:
                     region="EMS" if "tms" in str(img_file).lower() or "113" in str(img_file).lower() else "GMS"
