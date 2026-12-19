@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fetch only native minimap PNGs for the recovered 677 map IDs."""
 from __future__ import annotations
-import base64,csv,gzip,hashlib,io,json,zipfile
+import base64,csv,gzip,hashlib,io,json,zipfile,os,sys
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from pathlib import Path
 import requests
@@ -83,6 +83,65 @@ def fetch_one(mid):
             "bytes":0,"sha256":"","source_url":"","attempts_before_success":len(errors),
             "last_errors":";".join(errors[-8:])}
 
+
+def extract_from_local_wz(rows):
+    """Try native miniMap/canvas nodes in downloaded public legacy WZ archives."""
+    data_dir=os.environ.get("WZ_DATA_DIR")
+    parser_dir=os.environ.get("WZ_PARSER_DIR")
+    if not data_dir or not parser_dir or not Path(data_dir).exists() or not Path(parser_dir).exists():
+        return
+    sys.path.insert(0,parser_dir)
+    try:
+        from wzpy import WzFile
+        from wzpy.canvas import decode_canvas
+    except Exception as e:
+        print(f"WZ parser import failed: {e}",flush=True)
+        return
+    missing={r["map_id"]:r for r in rows if r["status"]=="MISSING"}
+    archives=[]
+    for p in Path(data_dir).rglob("*"):
+        if p.is_file() and p.name.lower() in ("map.wz","map001.wz","map002.wz","map2.wz"):
+            archives.append(p)
+    print(f"local WZ archives found={len(archives)} missing_targets={len(missing)}",flush=True)
+    # Try GMS first, then the classic zero-IV key used by some older regional clients.
+    for archive in archives:
+        region="GMS" if "gms" in str(archive).lower() or "83" in str(archive).lower() else "BMS"
+        try:
+            with WzFile.open(str(archive),region=region) as wz:
+                for mid,row in list(missing.items()):
+                    img_path=f"Map/Map{int(mid[0])}/{mid}.img"
+                    img=wz.root.get(img_path)
+                    if img is None:
+                        # Some archives expose Map as the root directory.
+                        img=wz.root.get(f"Map{int(mid[0])}/{mid}.img")
+                    if img is None:
+                        continue
+                    try:
+                        canvas=img.get("miniMap/canvas")
+                        if canvas is None or not getattr(canvas,"has_pixels",lambda:False)():
+                            continue
+                        bitmap=decode_canvas(canvas,region=region)
+                        buf=io.BytesIO()
+                        bitmap.save(buf,format="PNG")
+                        raw=buf.getvalue()
+                        if not raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+                            continue
+                        with Image.open(io.BytesIO(raw)) as im:
+                            im.load(); width,height=im.size
+                        (PNG_DIR/f"{mid}.png").write_bytes(raw)
+                        row.update({"status":"EXTRACTED","region":f"{region}-WZ-archive","version":archive.name,
+                            "width":width,"height":height,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                            "source_url":f"public WZ archive: {archive.name}","attempts_before_success":row.get("attempts_before_success",0)+1,
+                            "last_errors":""})
+                        del missing[mid]
+                    except Exception as e:
+                        row["last_errors"]=(row.get("last_errors","")+";WZ-archive:"+type(e).__name__).strip(";")
+            print(f"WZ archive {archive.name}: remaining={len(missing)}",flush=True)
+            if not missing:
+                break
+        except Exception as e:
+            print(f"WZ archive parse failed {archive}: {type(e).__name__}: {e}",flush=True)
+
 def main():
     OUT.mkdir(exist_ok=True)
     rows=[]
@@ -93,7 +152,7 @@ def main():
             if i%25==0 or i==len(IDS):
                 ok=sum(x["status"]=="EXTRACTED" for x in rows)
                 print(f"progress {i}/{len(IDS)} extracted={ok} missing={i-ok}",flush=True)
-    rows.sort(key=lambda x:x["map_id"])
+    extract_from_local_wz(rows)\n    rows.sort(key=lambda x:x["map_id"])
     with (OUT/"manifest.csv").open("w",newline="",encoding="utf-8-sig") as f:
         fields=list(dict.fromkeys(k for row in rows for k in row.keys()))
         w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
