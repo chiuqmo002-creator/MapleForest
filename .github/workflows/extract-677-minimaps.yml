@@ -1,4 +1,4 @@
-name: Extract 677 original minimaps from public sources # WZ basename-index pass
+name: Extract 677 original minimaps from public sources # WZ canvas PNG signature fix
 
 on:
   push:
