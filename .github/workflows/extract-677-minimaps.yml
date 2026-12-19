@@ -29,7 +29,9 @@ jobs:
           python -m pip install -r /tmp/wz-python/requirements.txt
           sudo apt-get update
           sudo apt-get install -y p7zip-full
-          mkdir -p /tmp/wzdata/gms83 /tmp/wzdata/tms113 /tmp/wzdata/tms113server
+          mkdir -p /tmp/wzdata/gms62 /tmp/wzdata/gms83 /tmp/wzdata/tms113 /tmp/wzdata/tms113server
+          gdown 'https://drive.google.com/uc?id=1alo2wSgloB-oVzYtp31C_x4Gn175YmzC' -O /tmp/gms62.7z
+          7z x -y /tmp/gms62.7z -o/tmp/wzdata/gms62
           gdown 'https://drive.google.com/uc?id=1pyBwH2WjA8YhCaMaa4CZ2grP0HVCtU6o' -O /tmp/gms83.7z
           7z x -y /tmp/gms83.7z -o/tmp/wzdata/gms83
           gdown 'https://drive.google.com/uc?id=1Bc-VJF4bOZqVwB6ius2d6YQmVQaGhFnx' -O /tmp/tms113.7z
