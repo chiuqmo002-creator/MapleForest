@@ -138,7 +138,7 @@ def extract_from_local_wz(rows):
                         buf=io.BytesIO()
                         bitmap.save(buf,format="PNG")
                         raw=buf.getvalue()
-                        if not raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+                        if not raw.startswith(bytes([137,80,78,71,13,10,26,10])):
                             continue
                         with Image.open(io.BytesIO(raw)) as im:
                             im.load(); width,height=im.size
