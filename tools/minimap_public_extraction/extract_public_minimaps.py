@@ -124,7 +124,7 @@ def extract_from_local_wz(rows):
                         buf=io.BytesIO()
                         bitmap.save(buf,format="PNG")
                         raw=buf.getvalue()
-                        if not raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+                        if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
                             continue
                         with Image.open(io.BytesIO(raw)) as im:
                             im.load(); width,height=im.size
@@ -152,7 +152,8 @@ def main():
             if i%25==0 or i==len(IDS):
                 ok=sum(x["status"]=="EXTRACTED" for x in rows)
                 print(f"progress {i}/{len(IDS)} extracted={ok} missing={i-ok}",flush=True)
-    extract_from_local_wz(rows)\n    rows.sort(key=lambda x:x["map_id"])
+    extract_from_local_wz(rows)
+    rows.sort(key=lambda x:x["map_id"])
     with (OUT/"manifest.csv").open("w",newline="",encoding="utf-8-sig") as f:
         fields=list(dict.fromkeys(k for row in rows for k in row.keys()))
         w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
