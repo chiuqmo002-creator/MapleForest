@@ -22,8 +22,22 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install dependencies
-        run: python -m pip install requests pillow
+        run: python -m pip install requests pillow gdown
+      - name: Prepare WZ parser and download public WZ archives
+        run: |
+          git clone --depth 1 https://github.com/Leonana69/wz-python.git /tmp/wz-python
+          python -m pip install -r /tmp/wz-python/requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          mkdir -p /tmp/wzdata/gms83 /tmp/wzdata/tms120
+          gdown --fuzzy 'https://drive.google.com/file/d/1pyBwH2WjA8YhCaMaa4CZ2grP0HVCtU6o/view?usp=sharing' -O /tmp/gms83.7z
+          7z x -y /tmp/gms83.7z -o/tmp/wzdata/gms83
+          gdown --fuzzy 'https://drive.google.com/file/d/1oHtysmgBizOlyUdpqROC10k7Fsln4flR/view?usp=sharing' -O /tmp/tms120.7z
+          7z x -y /tmp/tms120.7z -o/tmp/wzdata/tms120
       - name: Extract and validate
+        env:
+          WZ_DATA_DIR: /tmp/wzdata
+          WZ_PARSER_DIR: /tmp/wz-python
         working-directory: tools/minimap_public_extraction
         run: python extract_public_minimaps.py
       - name: Upload PNG archive and audit
