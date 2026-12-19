@@ -29,11 +29,11 @@ jobs:
           python -m pip install -r /tmp/wz-python/requirements.txt
           sudo apt-get update
           sudo apt-get install -y p7zip-full
-          mkdir -p /tmp/wzdata/gms83 /tmp/wzdata/tms120
+          mkdir -p /tmp/wzdata/gms83 /tmp/wzdata/tms113
           gdown 'https://drive.google.com/uc?id=1pyBwH2WjA8YhCaMaa4CZ2grP0HVCtU6o' -O /tmp/gms83.7z
           7z x -y /tmp/gms83.7z -o/tmp/wzdata/gms83
-          gdown 'https://drive.google.com/uc?id=1oHtysmgBizOlyUdpqROC10k7Fsln4flR' -O /tmp/tms120.7z
-          7z x -y /tmp/tms120.7z -o/tmp/wzdata/tms120
+          gdown 'https://drive.google.com/uc?id=1Bc-VJF4bOZqVwB6ius2d6YQmVQaGhFnx' -O /tmp/tms113.7z
+          7z x -y /tmp/tms113.7z -o/tmp/wzdata/tms113
       - name: Extract and validate
         env:
           WZ_DATA_DIR: /tmp/wzdata
