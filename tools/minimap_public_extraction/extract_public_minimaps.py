@@ -52,9 +52,36 @@ def fetch_one(mid):
                     "attempts_before_success":len(errors)}
         except Exception as e:
             errors.append(f"{region}/{version}:{type(e).__name__}")
+    # Last-resort: read the original miniMap/canvas node directly from the WZ tree.
+    # This endpoint returns the native Canvas PNG, not a rendered map.
+    for region,version in [("TMS","120"),("TMS","119"),("TMS","113"),("GMS","83"),("GMS","62")]:
+        wz_path=f"Map/Map/Map{int(mid[0])}/{mid}.img/miniMap/canvas"
+        url=f"https://maplestory.io/api/wz/img/{region}/{version}/{wz_path}"
+        try:
+            r=SESSION.get(url,timeout=(10,45))
+            if r.status_code!=200:
+                errors.append(f"WZ-{region}/{version}:{r.status_code}")
+                continue
+            raw=r.content
+            if not raw.startswith(bytes([137,80,78,71,13,10,26,10])):
+                errors.append(f"WZ-{region}/{version}:not-png")
+                continue
+            with Image.open(io.BytesIO(raw)) as im:
+                im.load()
+                width,height=im.size
+                if width<1 or height<1:
+                    errors.append(f"WZ-{region}/{version}:empty")
+                    continue
+            (PNG_DIR/f"{mid}.png").write_bytes(raw)
+            return {"map_id":mid,"status":"EXTRACTED","region":f"{region}-WZ","version":version,
+                    "width":width,"height":height,"bytes":len(raw),
+                    "sha256":hashlib.sha256(raw).hexdigest(),"source_url":url,
+                    "attempts_before_success":len(errors)}
+        except Exception as e:
+            errors.append(f"WZ-{region}/{version}:{type(e).__name__}")
     return {"map_id":mid,"status":"MISSING","region":"","version":"","width":0,"height":0,
             "bytes":0,"sha256":"","source_url":"","attempts_before_success":len(errors),
-            "last_errors":";".join(errors[-5:])}
+            "last_errors":";".join(errors[-8:])}
 
 def main():
     OUT.mkdir(exist_ok=True)
