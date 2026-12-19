@@ -149,6 +149,47 @@ def extract_from_local_wz(rows):
         except Exception as e:
             print(f"WZ archive parse failed {archive}: {type(e).__name__}: {e}",flush=True)
 
+
+    # Some v113 server WZ bundles ship loose .img files rather than Map.wz.
+    # Decode only exact requested map IMG files and export their native minimap canvas.
+    try:
+        from wzpy.wz_image import WzImage
+        from wzpy.crypto import WzKey
+    except Exception as e:
+        print(f"loose IMG parser import failed: {e}",flush=True)
+        return
+    loose_root=Path(data_dir)/"tms113server"
+    loose_count=0
+    if loose_root.exists():
+        for mid,row in list(missing.items()):
+            candidates=list(loose_root.rglob(f"{mid}.img"))
+            for img_file in candidates:
+                try:
+                    region="EMS" if "tms" in str(img_file).lower() or "113" in str(img_file).lower() else "GMS"
+                    img=WzImage.from_bytes(img_file.read_bytes(),key=WzKey.for_region(region),name=img_file.name)
+                    canvas=img.get("miniMap/canvas")
+                    if canvas is None or not getattr(canvas,"has_pixels",lambda:False)():
+                        continue
+                    bitmap=decode_canvas(canvas,region=region)
+                    buf=io.BytesIO()
+                    bitmap.save(buf,format="PNG")
+                    raw=buf.getvalue()
+                    if not raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+                        continue
+                    with Image.open(io.BytesIO(raw)) as im:
+                        im.load(); width,height=im.size
+                    (PNG_DIR/f"{mid}.png").write_bytes(raw)
+                    row.update({"status":"EXTRACTED","region":f"{region}-loose-IMG","version":img_file.name,
+                        "width":width,"height":height,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                        "source_url":f"public WZ server archive: {img_file.name}",
+                        "attempts_before_success":row.get("attempts_before_success",0)+1,"last_errors":""})
+                    del missing[mid]
+                    loose_count+=1
+                    break
+                except Exception as e:
+                    row["last_errors"]=(row.get("last_errors","")+f";loose-IMG:{type(e).__name__}").strip(";")
+    print(f"loose map IMG extracted={loose_count} remaining={len(missing)}",flush=True)
+
 def main():
     OUT.mkdir(exist_ok=True)
     rows=[]
