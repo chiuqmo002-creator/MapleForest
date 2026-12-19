@@ -115,14 +115,21 @@ def extract_from_local_wz(rows):
             region="BMS"
         try:
             with WzFile.open(str(archive),region=region) as wz:
-                for mid,row in list(missing.items()):
-                    img_path=f"Map/Map{int(mid[0])}/{mid}.img"
-                    img=wz.root.get(img_path)
-                    if img is None:
-                        # Some archives expose Map as the root directory.
-                        img=wz.root.get(f"Map{int(mid[0])}/{mid}.img")
+                # Build a basename index from the actual parsed tree. WZ roots
+                # differ between clients (Map0/ vs Map/Map0/), so don't assume
+                # one fixed root path for every archive.
+                image_index={}
+                for image_path,img_node in wz.root.walk_images():
+                    base=image_path.rsplit("/",1)[-1]
+                    if base.lower().endswith(".img"):
+                        image_index.setdefault(base[:-4],img_node)
+                matched=[mid for mid in missing if mid in image_index]
+                print(f"WZ archive {archive.name}: indexed={len(image_index)} target_matches={len(matched)}",flush=True)
+                for mid in list(missing):
+                    img=image_index.get(mid)
                     if img is None:
                         continue
+                    row=missing[mid]
                     try:
                         canvas=img.get("miniMap/canvas")
                         if canvas is None or not getattr(canvas,"has_pixels",lambda:False)():
@@ -131,7 +138,7 @@ def extract_from_local_wz(rows):
                         buf=io.BytesIO()
                         bitmap.save(buf,format="PNG")
                         raw=buf.getvalue()
-                        if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+                        if not raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
                             continue
                         with Image.open(io.BytesIO(raw)) as im:
                             im.load(); width,height=im.size
