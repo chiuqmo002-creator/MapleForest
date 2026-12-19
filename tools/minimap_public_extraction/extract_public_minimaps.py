@@ -55,7 +55,7 @@ def fetch_one(mid):
     # Last-resort: read the original miniMap/canvas node directly from the WZ tree.
     # This endpoint returns the native Canvas PNG, not a rendered map.
     for region,version in [("TMS","120"),("TMS","119"),("TMS","113"),("GMS","83"),("GMS","62")]:
-        wz_path=f"Map/Map/Map{int(mid[0])}/{mid}.img/miniMap/canvas"
+        wz_path=f"Map/Map{int(mid[0])}/{mid}.img/miniMap/canvas"
         url=f"https://maplestory.io/api/wz/img/{region}/{version}/{wz_path}"
         try:
             r=SESSION.get(url,timeout=(10,45))
