@@ -1,6 +1,12 @@
 name: Extract 677 original minimaps from public sources
 
 on:
+  push:
+    branches:
+      - work/extract-677-minimaps
+    paths:
+      - '.github/workflows/extract-677-minimaps.yml'
+      - 'tools/minimap_public_extraction/**'
   workflow_dispatch:
 
 permissions:
