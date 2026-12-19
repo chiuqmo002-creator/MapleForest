@@ -1,4 +1,4 @@
-name: Extract 677 original minimaps from public sources # WZ canvas PNG signature fix
+name: Extract 677 original minimaps from public sources # WZ best-effort archive downloads
 
 on:
   push:
@@ -30,14 +30,28 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y p7zip-full
           mkdir -p /tmp/wzdata/gms62 /tmp/wzdata/gms83 /tmp/wzdata/tms113 /tmp/wzdata/tms113server
-          gdown 'https://drive.google.com/uc?id=1alo2wSgloB-oVzYtp31C_x4Gn175YmzC' -O /tmp/gms62.7z
-          7z x -y /tmp/gms62.7z -o/tmp/wzdata/gms62
-          gdown 'https://drive.google.com/uc?id=1pyBwH2WjA8YhCaMaa4CZ2grP0HVCtU6o' -O /tmp/gms83.7z
-          7z x -y /tmp/gms83.7z -o/tmp/wzdata/gms83
-          gdown 'https://drive.google.com/uc?id=1Bc-VJF4bOZqVwB6ius2d6YQmVQaGhFnx' -O /tmp/tms113.7z
-          7z x -y /tmp/tms113.7z -o/tmp/wzdata/tms113
-          curl -L --fail 'https://raw.githubusercontent.com/TobySkarting/MapleStory-v113-server/master/wz.rar' -o /tmp/tms113server-wz.rar
-          7z x -y /tmp/tms113server-wz.rar -o/tmp/wzdata/tms113server
+          # Each public mirror is best-effort: one Drive quota failure must not stop
+          # the other archives or prevent the extraction stage from running.
+          if gdown 'https://drive.google.com/uc?id=1alo2wSgloB-oVzYtp31C_x4Gn175YmzC' -O /tmp/gms62.7z; then
+            7z x -y /tmp/gms62.7z -o/tmp/wzdata/gms62 || true
+          else
+            echo 'GMS v62 mirror unavailable; continuing with other sources'
+          fi
+          if gdown 'https://drive.google.com/uc?id=1pyBwH2WjA8YhCaMaa4CZ2grP0HVCtU6o' -O /tmp/gms83.7z; then
+            7z x -y /tmp/gms83.7z -o/tmp/wzdata/gms83 || true
+          else
+            echo 'GMS v83 mirror unavailable; continuing with other sources'
+          fi
+          if gdown 'https://drive.google.com/uc?id=1Bc-VJF4bOZqVwB6ius2d6YQmVQaGhFnx' -O /tmp/tms113.7z; then
+            7z x -y /tmp/tms113.7z -o/tmp/wzdata/tms113 || true
+          else
+            echo 'TMS v113 mirror unavailable; continuing with other sources'
+          fi
+          if curl -L --fail 'https://raw.githubusercontent.com/TobySkarting/MapleStory-v113-server/master/wz.rar' -o /tmp/tms113server-wz.rar; then
+            7z x -y /tmp/tms113server-wz.rar -o/tmp/wzdata/tms113server || true
+          else
+            echo 'TMS v113 server archive unavailable; continuing'
+          fi
       - name: Extract and validate
         env:
           WZ_DATA_DIR: /tmp/wzdata
