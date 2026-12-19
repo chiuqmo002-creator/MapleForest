@@ -30,9 +30,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y p7zip-full
           mkdir -p /tmp/wzdata/gms83 /tmp/wzdata/tms120
-          gdown --fuzzy 'https://drive.google.com/file/d/1pyBwH2WjA8YhCaMaa4CZ2grP0HVCtU6o/view?usp=sharing' -O /tmp/gms83.7z
+          gdown 'https://drive.google.com/uc?id=1pyBwH2WjA8YhCaMaa4CZ2grP0HVCtU6o' -O /tmp/gms83.7z
           7z x -y /tmp/gms83.7z -o/tmp/wzdata/gms83
-          gdown --fuzzy 'https://drive.google.com/file/d/1oHtysmgBizOlyUdpqROC10k7Fsln4flR/view?usp=sharing' -O /tmp/tms120.7z
+          gdown 'https://drive.google.com/uc?id=1oHtysmgBizOlyUdpqROC10k7Fsln4flR' -O /tmp/tms120.7z
           7z x -y /tmp/tms120.7z -o/tmp/wzdata/tms120
       - name: Extract and validate
         env:
