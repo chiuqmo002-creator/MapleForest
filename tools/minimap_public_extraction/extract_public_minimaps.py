@@ -16,7 +16,7 @@ SOURCES=[
  ("TMS","120"),("TMS","119"),("TMS","113"),("TMS","latest"),("TWMS","latest"),
  ("GMS","62"),("GMS","83"),("GMS","95"),("GMS","167"),("GMS","latest"),
  ("EMS","92"),("EMS","latest"),("KMS","latest"),("KMST","latest"),
- ("JMS","latest"),("CMS","latest"),("CMST","latest"),("SEA","latest"),("THMS","latest")
+ ("JMS","latest"),("CMS","latest"),("CMST","latest"),("SEA","latest"),("THMS","latest"),("DREAMMS","latest")
 ]
 SESSION=requests.Session()
 SESSION.headers.update({"User-Agent":"MapleForest-Minimap-Extractor/1.0"})
@@ -24,7 +24,12 @@ SESSION.headers.update({"User-Agent":"MapleForest-Minimap-Extractor/1.0"})
 def fetch_one(mid):
     errors=[]
     for region,version in SOURCES:
-        url=f"https://maplestory.io/api/{region}/{version}/map/{int(mid)}/minimap"
+        if region=="DREAMMS":
+            url=f"https://api.dreamms.gg/api/GMS/latest/map/{int(mid)}/minimap?format=png"
+            source_region="GMS-DreamMS"
+        else:
+            url=f"https://maplestory.io/api/{region}/{version}/map/{int(mid)}/minimap"
+            source_region=region
         try:
             r=SESSION.get(url,timeout=(10,30))
             if r.status_code!=200:
@@ -41,7 +46,7 @@ def fetch_one(mid):
                     errors.append(f"{region}/{version}:empty")
                     continue
             (PNG_DIR/f"{mid}.png").write_bytes(raw)
-            return {"map_id":mid,"status":"EXTRACTED","region":region,"version":version,
+            return {"map_id":mid,"status":"EXTRACTED","region":source_region,"version":version,
                     "width":width,"height":height,"bytes":len(raw),
                     "sha256":hashlib.sha256(raw).hexdigest(),"source_url":url,
                     "attempts_before_success":len(errors)}
@@ -63,7 +68,8 @@ def main():
                 print(f"progress {i}/{len(IDS)} extracted={ok} missing={i-ok}",flush=True)
     rows.sort(key=lambda x:x["map_id"])
     with (OUT/"manifest.csv").open("w",newline="",encoding="utf-8-sig") as f:
-        w=csv.DictWriter(f,fieldnames=list(rows[0].keys()));w.writeheader();w.writerows(rows)
+        fields=list(dict.fromkeys(k for row in rows for k in row.keys()))
+        w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
     summary={"target_count":len(IDS),"extracted_count":sum(x["status"]=="EXTRACTED" for x in rows),
              "missing_count":sum(x["status"]=="MISSING" for x in rows),
              "sources_tried":[f"{r}/{v}" for r,v in SOURCES],
